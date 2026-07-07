@@ -1,0 +1,25 @@
+# Build
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+*.cache
+*.log
+.claude
+
+# Visual Studio / VS Code
+.vs/
+*.rsuser
+
+# Publish / package
+publish/
+*.ymme.zip
+en_build_log.txt
+build_log.txt
+
+説明文_BOOTH.txt
+
+# 内部設計ドキュメント（リポジトリに含めない）
+YMM4_2DCamera_FOV_DOF_実装ブリーフ.md

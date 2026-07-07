@@ -1,0 +1,97 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>13.0</LangVersion>
+
+    <AssemblyName>TwoDCameraPlugin</AssemblyName>
+    <RootNamespace>TwoDCameraPlugin</RootNamespace>
+    <Version>1.0.0</Version>
+    <Authors>bluemistel</Authors>
+    <Product>2Dカメラプラグイン</Product>
+    <Description>平面的2DカメラワークにFOV（パース強弱）とDOF（Z被写界深度）を与える YMM4 映像エフェクト</Description>
+    <NeutralLanguage>ja-JP</NeutralLanguage>
+
+    <!-- YMM4 インストールパス -->
+    <YMM4_PATH>C:\tools\YukkuriMovieMaker_Dev</YMM4_PATH>
+    <!-- プラグインフォルダ名 -->
+    <Ymm4PluginFolderName>TwoDCameraPlugin</Ymm4PluginFolderName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- YMM4 Plugin SDK 参照 -->
+    <Reference Include="YukkuriMovieMaker.Plugin">
+      <HintPath>$(YMM4_PATH)\YukkuriMovieMaker.Plugin.dll</HintPath>
+      <Private>false</Private>
+      <CopyLocal>false</CopyLocal>
+    </Reference>
+    <Reference Include="YukkuriMovieMaker.Controls">
+      <HintPath>$(YMM4_PATH)\YukkuriMovieMaker.Controls.dll</HintPath>
+      <Private>false</Private>
+      <CopyLocal>false</CopyLocal>
+    </Reference>
+    <!-- Vortice / SharpGen (YMM4 付属) -->
+    <Reference Include="Vortice.Direct2D1">
+      <HintPath>$(YMM4_PATH)\Vortice.Direct2D1.dll</HintPath>
+      <Private>false</Private>
+      <CopyLocal>false</CopyLocal>
+    </Reference>
+    <Reference Include="Vortice.Mathematics">
+      <HintPath>$(YMM4_PATH)\Vortice.Mathematics.dll</HintPath>
+      <Private>false</Private>
+      <CopyLocal>false</CopyLocal>
+    </Reference>
+    <Reference Include="Vortice.DirectX">
+      <HintPath>$(YMM4_PATH)\Vortice.DirectX.dll</HintPath>
+      <Private>false</Private>
+      <CopyLocal>false</CopyLocal>
+    </Reference>
+    <Reference Include="SharpGen.Runtime">
+      <HintPath>$(YMM4_PATH)\SharpGen.Runtime.dll</HintPath>
+      <Private>false</Private>
+      <CopyLocal>false</CopyLocal>
+    </Reference>
+    <Reference Include="SharpGen.Runtime.COM">
+      <HintPath>$(YMM4_PATH)\SharpGen.Runtime.COM.dll</HintPath>
+      <Private>false</Private>
+      <CopyLocal>false</CopyLocal>
+    </Reference>
+  </ItemGroup>
+
+  <!-- ビルド後に YMM4 プラグインフォルダへ自動コピー -->
+  <Target Name="CopyToYmm4PluginDir" AfterTargets="Build" Condition="'$(SkipPluginCopy)' != 'true'">
+    <MakeDir Directories="$(YMM4_PATH)\user\plugin\$(Ymm4PluginFolderName)" />
+    <ItemGroup>
+      <SourceFiles Include="$(TargetDir)**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SourceFiles)"
+          DestinationFiles="@(SourceFiles->'$(YMM4_PATH)\user\plugin\$(Ymm4PluginFolderName)\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Message Text="✓ Copied to $(YMM4_PATH)\user\plugin\$(Ymm4PluginFolderName)" Importance="high" />
+  </Target>
+
+  <!-- ================= 配布用 .ymme パッケージの生成 ================= -->
+  <!-- 使い方: dotnet build -c Release -p:PackYmme=true -->
+  <!-- 出力: publish\TwoDCameraPlugin.v.<Version>.ymme（中に TwoDCameraPlugin\ フォルダ） -->
+  <Target Name="MakeYmme" AfterTargets="Build" Condition="'$(PackYmme)' == 'true'">
+    <PropertyGroup>
+      <YmmeStageRoot>$(OutputPath)ymme</YmmeStageRoot>
+      <YmmeStage>$(YmmeStageRoot)\$(AssemblyName)</YmmeStage>
+      <YmmeOut>$(MSBuildProjectDirectory)\..\publish\$(AssemblyName).v.$(Version).ymme</YmmeOut>
+    </PropertyGroup>
+    <RemoveDir Directories="$(YmmeStageRoot)" />
+    <MakeDir Directories="$(YmmeStage)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(YmmeStage)" />
+    <Copy SourceFiles="..\README.md" DestinationFolder="$(YmmeStage)" Condition="Exists('..\README.md')" />
+    <Copy SourceFiles="..\LICENSE" DestinationFolder="$(YmmeStage)" Condition="Exists('..\LICENSE')" />
+    <MakeDir Directories="$(MSBuildProjectDirectory)\..\publish" />
+    <Delete Files="$(YmmeOut)" />
+    <ZipDirectory SourceDirectory="$(YmmeStageRoot)" DestinationFile="$(YmmeOut)" Overwrite="true" />
+    <Message Text="✓ ymme package created: $(YmmeOut)" Importance="high" />
+  </Target>
+
+</Project>
