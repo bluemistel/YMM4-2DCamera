@@ -50,6 +50,17 @@ public class TwoDCameraEffect : VideoEffectBase
     [AnimationSlider("F0", "px", 0, 100)]
     public Animation MaxBlur { get; } = new Animation(20, 0, 500);
 
+    // --- AF設定 ---
+
+    [Display(GroupName = "AF設定", Name = "AFチャンネル", Description = "「AFターゲット」エフェクトを挿したアイテムに自動でピントを合わせる。無効=手動のピント距離を使用")]
+    [EnumComboBox]
+    public AfChannelOrOff AfTargetChannel { get => afTargetChannel; set => Set(ref afTargetChannel, value); }
+    AfChannelOrOff afTargetChannel = AfChannelOrOff.Off;
+
+    [Display(GroupName = "AF設定", Name = "AF追従速度", Description = "ピントが追いつくまでの時定数（秒）。0=即時追従、大きいほどゆっくり追従")]
+    [AnimationSlider("F2", "秒", 0, 2)]
+    public Animation AfTrackingSpeed { get; } = new Animation(0.2, 0, 10);
+
     // --- カメラ設定（FOV） ---
 
     [Display(GroupName = "カメラ設定", Name = "パース強度", Description = "1=無変化 / 1未満=望遠(奥行き圧縮) / 1超=広角(遠近強調)")]
@@ -61,5 +72,5 @@ public class TwoDCameraEffect : VideoEffectBase
     public override IVideoEffectProcessor CreateVideoEffect(IGraphicsDevicesAndContext devices) => new TwoDCameraProcessor(devices, this);
 
     protected override IEnumerable<IAnimatable> GetAnimatables() =>
-        [FocusDistance, FocusRange, NearBlurScale, FarBlurScale, MaxBlur, PerspectiveStrength];
+        [FocusDistance, FocusRange, NearBlurScale, FarBlurScale, MaxBlur, AfTrackingSpeed, PerspectiveStrength];
 }

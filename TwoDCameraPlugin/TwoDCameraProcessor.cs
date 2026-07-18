@@ -19,6 +19,10 @@ internal class TwoDCameraProcessor : IVideoEffectProcessor
 
     ID2D1Image? input;
 
+    // AFスムージング状態（タイムラインフレームが不連続になったらスナップしてリセット）
+    float? afFocus;
+    long afLastTimelineFrame = long.MinValue;
+
     public ID2D1Image Output { get; }
 
     public TwoDCameraProcessor(IGraphicsDevicesAndContext devices, TwoDCameraEffect item)
@@ -72,7 +76,7 @@ internal class TwoDCameraProcessor : IVideoEffectProcessor
             : rel.Length();
 
         // --- (2) DOF: 距離とピント設定からぼかし量σを算出 ---
-        float focus = (float)item.FocusDistance.GetValue(frame, length, fps);
+        float focus = ResolveFocus(desc, frame, length, fps, eye, viewDir);
         float range = (float)item.FocusRange.GetValue(frame, length, fps);
         float maxBlur = (float)item.MaxBlur.GetValue(frame, length, fps);
 
@@ -93,11 +97,15 @@ internal class TwoDCameraProcessor : IVideoEffectProcessor
         // s = (d0/distance)^(p-1) を掛けると実効的な遠近の指数を p にできる。
         // Zoom に s を掛けて見かけサイズを変え、視軸に直交する位置成分にも s を掛けて
         // オフアクシス方向（画面外周へのズレ＝真の画角変化）も一致させる。
+        // d0 は YMM4 標準カメラ距離 1000 に固定する。d0 は全アイテム共通の係数
+        // d0^(p-1) として掛かるだけ（＝画面全体の一律ズーム）で遠近の付き方には
+        // 影響しないため、ピント距離に連動させるとフォーカシングのたびに
+        // 画面全体がズームして見える副作用が出る（実カメラの AF は画角を変えない）。
         float p = (float)item.PerspectiveStrength.GetValue(frame, length, fps);
         if (MathF.Abs(p - 1f) < 1e-4f)
             return drawDesc;
 
-        float d0 = focus > 1e-3f ? focus : 1000f;
+        const float d0 = 1000f;
         float s = MathF.Pow(d0 / MathF.Max(distance, 1e-3f), p - 1f);
         if (!float.IsFinite(s))
             return drawDesc;
@@ -112,6 +120,52 @@ internal class TwoDCameraProcessor : IVideoEffectProcessor
             Draw = newPos,
             Zoom = drawDesc.Zoom * s,
         };
+    }
+
+    /// <summary>
+    /// ピント距離を決定する。AFチャンネルが有効で共有ストアにターゲット位置があれば
+    /// その距離（自分の距離計算モードで算出）へスムージングしながら追従し、
+    /// 信号が無ければ直前値をホールド、一度も無ければ手動のピント距離を使う。
+    /// </summary>
+    float ResolveFocus(EffectDescription desc, long frame, long length, int fps, Vector3 eye, Vector3 viewDir)
+    {
+        float manualFocus = (float)item.FocusDistance.GetValue(frame, length, fps);
+
+        if (item.AfTargetChannel == AfChannelOrOff.Off)
+        {
+            afFocus = null;
+            afLastTimelineFrame = long.MinValue;
+            return manualFocus;
+        }
+
+        if (!AfSignalStore.TryGet(desc.SceneId, desc.Usage, (AfChannel)item.AfTargetChannel, out var targetPos))
+            return afFocus ?? manualFocus; // 直前値をホールド、一度も信号が無ければ手動値
+
+        var rel = targetPos - eye;
+        float targetDistance = item.Mode == DistanceMode.Planar
+            ? MathF.Abs(Vector3.Dot(rel, viewDir))
+            : rel.Length();
+
+        float tau = (float)item.AfTrackingSpeed.GetValue(frame, length, fps);
+        long timelineFrame = desc.TimelinePosition.Frame;
+        long delta = timelineFrame - afLastTimelineFrame;
+        afLastTimelineFrame = timelineFrame;
+
+        // 同一フレームの再描画（一時停止・UI操作等）ではスムージング途中の値を保持する
+        if (delta == 0 && afFocus is not null)
+            return afFocus.Value;
+
+        // 初回・即時追従・シーク（巻き戻しや大きなジャンプ）はターゲットへスナップ
+        if (afFocus is null || tau <= 1e-3f || delta < 0 || delta > 5)
+        {
+            afFocus = targetDistance;
+        }
+        else
+        {
+            float dt = delta / (float)fps;
+            afFocus += (targetDistance - afFocus.Value) * (1f - MathF.Exp(-dt / tau));
+        }
+        return afFocus.Value;
     }
 
     public void Dispose()

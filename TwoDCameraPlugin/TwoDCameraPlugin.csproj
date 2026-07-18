@@ -10,7 +10,7 @@
 
     <AssemblyName>TwoDCameraPlugin</AssemblyName>
     <RootNamespace>TwoDCameraPlugin</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Authors>bluemistel</Authors>
     <Product>2Dカメラプラグイン</Product>
     <Description>平面的2DカメラワークにFOV（パース強弱）とDOF（Z被写界深度）を与える YMM4 映像エフェクト</Description>
