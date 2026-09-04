@@ -3,6 +3,7 @@ using YukkuriMovieMaker.Commons;
 using YukkuriMovieMaker.Controls;
 using YukkuriMovieMaker.Exo;
 using YukkuriMovieMaker.Player.Video;
+using YukkuriMovieMaker.Plugin;
 using YukkuriMovieMaker.Plugin.Effects;
 
 namespace TwoDCameraPlugin;
@@ -12,6 +13,7 @@ namespace TwoDCameraPlugin;
 /// グループ制御で標準カメラエフェクトの後段に1つ挿して使う。
 /// </summary>
 [VideoEffect("2Dカメラ", ["描画"], ["2D-Camera", "FOV", "被写界深度", "ぼけ", "パース"], IsAviUtlSupported = false)]
+[PluginDetails(AuthorName = "あおもや", ContentId = "sm46761868")]
 public class TwoDCameraEffect : VideoEffectBase
 {
     public override string Label => "2Dカメラ";

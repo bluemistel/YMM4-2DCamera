@@ -3,6 +3,7 @@ using YukkuriMovieMaker.Commons;
 using YukkuriMovieMaker.Controls;
 using YukkuriMovieMaker.Exo;
 using YukkuriMovieMaker.Player.Video;
+using YukkuriMovieMaker.Plugin;
 using YukkuriMovieMaker.Plugin.Effects;
 
 namespace TwoDCameraPlugin;
@@ -13,6 +14,7 @@ namespace TwoDCameraPlugin;
 /// 同じチャンネルを指定した「2Dカメラ」エフェクトがこの位置に自動でピントを合わせる。
 /// </summary>
 [VideoEffect("AFターゲット", ["描画"], ["AF", "オートフォーカス", "2D-Camera", "被写界深度"], IsAviUtlSupported = false)]
+[PluginDetails(AuthorName = "あおもや", ContentId = "sm46761868")]
 public class AfTargetEffect : VideoEffectBase
 {
     public override string Label => "AFターゲット";
